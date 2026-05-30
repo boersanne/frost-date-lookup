@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -e
+DB="$(dirname "$(readlink -f "$0")")/zones.tsv"
+[ "$1" = --zone ] || { echo "usage: frost-date-lookup --zone <usda-zone>"; exit 2; }
+awk -F'\t' -v z="$2" 'tolower($1)==tolower(z){
+  print "zone           "$1
+  print "last spring    "$2
+  print "first fall     "$3
+}' "$DB"

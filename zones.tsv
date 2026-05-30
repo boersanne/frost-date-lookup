@@ -1,0 +1,17 @@
+zone	last_spring	first_fall	grow_days	notes
+3a	May 15	Sep 15	123	northern Minnesota; very short
+3b	May 10	Sep 20	133	upper Midwest
+4a	May 1	Oct 1	153	Great Lakes north
+4b	April 25	Oct 5	163	upper Midwest, parts of New England interior
+5a	April 20	Oct 15	178	central Midwest
+5b	April 15	Oct 20	188	Ohio Valley north
+6a	April 10	Oct 25	198	Great Lakes south
+6b	April 5	Nov 1	210	mid-Atlantic interior, Boston suburbs
+7a	April 1	Nov 5	218	NYC metro, DC, mid-Atlantic
+7b	March 25	Nov 10	230	coastal mid-Atlantic, Tennessee
+8a	March 15	Nov 20	250	Atlanta, much of the South
+8b	March 1	Nov 30	274	coastal SC, Houston
+9a	February 15	Dec 10	298	north Florida, central Texas
+9b	February 1	Dec 20	322	central Florida, SF Bay Area
+10a	January 15	Dec 30	349	south Florida, LA basin
+10b	(rare)	(rare)	365	Key West, southernmost CA
