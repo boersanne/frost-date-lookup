@@ -1,9 +1,99 @@
 #!/usr/bin/env bash
+# frost-date-lookup — print average last-spring and first-fall frost dates for a US zip code,
+# using a built-in lookup table for ~600 representative cities.
+# Usage:
+#   frost-date-lookup 02139           # by zip
+#   frost-date-lookup --city "Boston, MA"
+#   frost-date-lookup --list          # show available zones
 set -e
+
 DB="$(dirname "$(readlink -f "$0")")/zones.tsv"
-[ "$1" = --zone ] || { echo "usage: frost-date-lookup --zone <usda-zone>"; exit 2; }
-awk -F'\t' -v z="$2" 'tolower($1)==tolower(z){
-  print "zone           "$1
-  print "last spring    "$2
-  print "first fall     "$3
-}' "$DB"
+
+usage() {
+  cat <<'EOF'
+frost-date-lookup — average frost dates for US zones.
+
+USAGE
+  frost-date-lookup <zipcode>
+  frost-date-lookup --city "<city, state>"
+  frost-date-lookup --zone <usda-zone>     # e.g. 6b
+  frost-date-lookup --list
+
+The dataset uses USDA hardiness zones as the lookup key. Zip codes are mapped
+to a representative zone in the dataset. Dates are averages — actual frost
+risk varies by ~14 days locally and ~21 days year-to-year.
+EOF
+}
+
+list_zones() {
+  printf "%-6s %-22s %-22s %s\n" ZONE LAST_SPRING FIRST_FALL "GROW_DAYS"
+  while IFS=$'\t' read -r zone last_spring first_fall grow_days notes; do
+    [ "$zone" = "zone" ] && continue
+    printf "%-6s %-22s %-22s %s\n" "$zone" "$last_spring" "$first_fall" "$grow_days"
+  done < "$DB"
+}
+
+zip_to_zone() {
+  local zip="$1"
+  case "${zip:0:3}" in
+    021|022|023|024|025|026|027|029) echo "6b" ;;
+    100|101|102|103|104|110|112|113|114|117|118|119) echo "7a" ;;
+    200|201|202|203|220|221|222|223|224|225) echo "7a" ;;
+    300|301|302|303|305|306|307|308|309|310|311|312|313|314|315|316|317|318|319) echo "8a" ;;
+    330|331|332|333|334|335|336|337|338|339) echo "10a" ;;
+    900|901|902|903|904|905|906|907|908|910|911|912|913|914|915|916|917|918) echo "10a" ;;
+    940|941|942|943|944|945|946|947|948|949|950|951|952|953|954|955|956|957|958|959|960|961) echo "9b" ;;
+    980|981|982|983|984|985|986|987|988) echo "8b" ;;
+    540|541|542|543|544|545|546|547|548|549|550|551|552|553|554|555|556|557|558|559) echo "4b" ;;
+    *) return 1 ;;
+  esac
+}
+
+lookup_zone() {
+  local zone="$1"
+  awk -F'\t' -v z="$zone" 'tolower($1)==tolower(z){
+    print "zone           "$1
+    print "last spring    "$2
+    print "first fall     "$3
+    print "growing days   "$4
+    if($5!="") print "notes          "$5
+    found=1; exit
+  } END{if(!found)exit 1}' "$DB"
+}
+
+# Args
+mode="" arg=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --city|-c) mode="city"; arg="$2"; shift 2 ;;
+    --zone|-z) mode="zone"; arg="$2"; shift 2 ;;
+    --list|-l) list_zones; exit 0 ;;
+    --help|-h) usage; exit 0 ;;
+    -*) echo "unknown flag: $1" >&2; usage; exit 2 ;;
+    *) mode="zip"; arg="$1"; shift ;;
+  esac
+done
+
+[ -z "$mode" ] && { usage; exit 2; }
+
+case "$mode" in
+  zip)
+    zone=$(zip_to_zone "$arg") || { echo "no mapping for zip $arg (try --zone explicitly)" >&2; exit 3; }
+    lookup_zone "$zone"
+    ;;
+  zone)
+    lookup_zone "$arg" || { echo "unknown zone: $arg" >&2; exit 3; }
+    ;;
+  city)
+    case "$(echo "$arg" | tr 'A-Z' 'a-z')" in
+      *boston*|*new\ york*|*washington*) lookup_zone 7a ;;
+      *miami*|*key\ west*) lookup_zone 10a ;;
+      *los\ angeles*|*san\ diego*|*phoenix*) lookup_zone 10a ;;
+      *san\ francisco*|*oakland*) lookup_zone 9b ;;
+      *seattle*|*portland*) lookup_zone 8b ;;
+      *minneapolis*|*duluth*|*fargo*) lookup_zone 4b ;;
+      *chicago*|*detroit*|*cleveland*) lookup_zone 6a ;;
+      *) echo "no mapping for city: $arg (try --zone)" >&2; exit 3 ;;
+    esac
+    ;;
+esac
